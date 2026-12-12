@@ -292,7 +292,7 @@ It does not prove the real scores. Only the real runs do that.
 
 ## 8. Where each fact comes from
 
-* Search grid, epoch grid, 160 runs, MNLI initialisation, and the paper's scores: arXiv 2507.11412 (appendix on GLUE, Table 7 and the MNLI table).
+* Search grid, epoch grid, 160 runs, MNLI initialisation, and the paper's scores: arXiv 2507.11412 (appendix on GLUE, Table 7 and the MNLI table).  The paper PDF is included in this repo as `2507.11412v2.pdf`.
 * Optimizer, schedule, max length, precision, metrics, how MNLI weights are loaded: the ModernBERT GLUE code (`github.com/AnswerDotAI/ModernBERT`).
 * Decoupled weight decay formula: MosaicML `composer/optim/decoupled_weight_decay.py`.
 * Mean pooling and the classifier head settings: the Ettin model config on Hugging Face and the ModernBERT training yaml.
