@@ -10,7 +10,10 @@ fine-tune the paired decoders on MNLI.
 ```
 ettin-glue-replication/
 ├── README.md                    this guide
+├── 2507.11412v2.pdf             source research paper
 ├── report_template.md           skeleton for the written report
+├── Ettin_GLUE_Replication_Report.pdf  finished project report
+├── context.md                   repository map and experiment context
 ├── requirements.txt
 ├── ettin_glue/                  the code
 │   ├── config.py                tasks, paper numbers, run profiles (quick, standard, full)
@@ -27,8 +30,10 @@ ettin-glue-replication/
 │   └── 02_analyze_results.ipynb
 ├── run_all.sh                   runs all remaining stages unattended (see section 4)
 ├── tests/smoke_test.py          offline test of the whole pipeline on tiny fake models
+├── web_dashboard/               FastAPI dashboard for results, artifacts, MNLI inference and viva evidence
 ├── results/                     one result.json per finished run (created while running)
-└── logs/
+├── logs.zip / results.zip       packaged run logs and result JSON files
+└── reports.zip                  packaged report snapshots and plots
 ```
 
 ---------------------------------------------------------------------------------------------------
@@ -256,6 +261,28 @@ or open `notebooks/02_analyze_results.ipynb` (it works on partial results). Outp
 
 `report_template.md` is a skeleton for the written report with the questions it should answer.
 
+---------------------------------------------------------------------------------------------------
+
+## 6. Web dashboard
+
+The optional FastAPI dashboard presents the experiment outputs and provides a live MNLI demo. It reads the existing repository folders in place, including nested results, report snapshots, logs, and checkpoints.
+
+From the repository root, install the dashboard dependencies and start it:
+
+```bash
+python -m pip install -r web_dashboard/requirements.txt
+python web_dashboard/run.py
+```
+
+Open <http://127.0.0.1:8000>. The default server listens on localhost. Set `HOST`, `PORT`, or `DEBUG` in the environment or `web_dashboard/.env` to change the local server settings. Dashboard artifact paths are configured in `web_dashboard/.env` and default to the corresponding repository folders (`results/`, `results_quick/`, `results_ep2/`, `reports/`, `logs/`, `checkpoints/`, and `checkpoints_quick/`). Relative paths are rooted at the repository, so the checkout can be moved.
+
+Dashboard pages cover the overview, results, figures and reports, model comparison, run explorer, artifact browser, MNLI inference, and the interactive model-size game. The **Viva lab** includes:
+
+* **Error analysis:** evaluates a selected retained MNLI encoder checkpoint on all 9,815 examples in `validation_matched`; shows accuracy, a confusion matrix, and real misclassified examples with predicted-label probabilities. It does not use the hidden test set. The first run loads the model and GLUE data and may take a while; results are cached until the server restarts.
+* **Preprocessing trace:** applies the selected Ettin tokenizer to a premise/hypothesis pair and displays the actual tokens, IDs, attention mask, sequence shape, and truncation status. Training dynamically pads sequences in each batch after tokenization.
+
+MNLI inference uses retained `.pt` weights and the matching result metadata. Checkpoint directories are excluded from Git by `.gitignore`, so copy the checkpoint files to the configured location before expecting inference to work. Transformers also needs the model configuration, tokenizer, and base model files from Hugging Face on first load (or from its local cache). The Viva error analysis additionally needs the GLUE dataset package and dataset data; these are included in the dashboard requirements and can be cached locally.
+
 ### How to read your results
 * Compare each gap to the **seed standard deviation**. CoLA, MRPC and RTE are small and noisy; a gap of 2 to 3 points there is normal.
 * The **convention table** shows which metric choice puts your GLUE average closest to the paper. State that choice in the report.
@@ -265,7 +292,7 @@ or open `notebooks/02_analyze_results.ipynb` (it works on partial results). Outp
 
 ---------------------------------------------------------------------------------------------------
 
-## 6. Troubleshooting
+## 7. Troubleshooting
 
 | Problem | What to do |
 |---|---|
@@ -282,7 +309,7 @@ or open `notebooks/02_analyze_results.ipynb` (it works on partial results). Outp
 
 ---------------------------------------------------------------------------------------------------
 
-## 7. How the code is tested
+## 8. How the code is tested
 
 `tests/smoke_test.py` builds tiny random ModernBERT encoders and decoders, a tiny tokenizer and synthetic data for all 8 tasks, then
 checks: schedule shape, metric formulas, the decoder's last-token pooling with padding, the MNLI-first dependency (RTE starts from
@@ -290,7 +317,7 @@ the MNLI checkpoint, extra checkpoints are cleaned up), resume, the seed stage, 
 (classification, the regression head, the decoder), the time plan and every report file.
 It does not prove the real scores. Only the real runs do that.
 
-## 8. Where each fact comes from
+## 9. Where each fact comes from
 
 * Search grid, epoch grid, 160 runs, MNLI initialisation, and the paper's scores: arXiv 2507.11412 (appendix on GLUE, Table 7 and the MNLI table).  The paper PDF is included in this repo as `2507.11412v2.pdf`.
 * Optimizer, schedule, max length, precision, metrics, how MNLI weights are loaded: the ModernBERT GLUE code (`github.com/AnswerDotAI/ModernBERT`).
