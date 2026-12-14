@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Viva Lab · Ettin GLUE Lab{% endblock %}
+{% block content %}
+<main class="container viva-page">
+  <div class="hero"><div><div class="eyebrow">VIVA EVIDENCE · REAL PIPELINE</div><h1>Inspect what the model does.</h1><p>Two examiner-ready views backed by the retained MNLI checkpoint: mistakes on the official matched validation split, and the exact tokenization of a premise–hypothesis pair.</p></div><div class="hero-side"><strong>MNLI · validation_matched</strong><br>9,815 labelled examples<br>Encoder checkpoints · 17M / 32M / 68M</div></div>
+
+  <div class="viva-tabs" role="tablist" aria-label="Viva evidence">
+    <button class="viva-tab active" id="tab-errors" type="button" role="tab" aria-selected="true" aria-controls="panel-errors" data-tab="errors">01 · Error analysis</button>
+    <button class="viva-tab" id="tab-preprocessing" type="button" role="tab" aria-selected="false" aria-controls="panel-preprocessing" data-tab="preprocessing">02 · Preprocessing trace</button>
+  </div>
+
+  <section class="viva-panel" id="panel-errors" role="tabpanel" aria-labelledby="tab-errors">
+    <div class="card panel">
+      <div class="section-head"><div><h2>Find real MNLI mistakes</h2><p>Run the selected saved checkpoint against every example in GLUE’s matched validation split.</p></div><span class="tag good">LABELS HELD OUT FROM TRAINING</span></div>
+      <div class="viva-controls"><label class="muted">Retained checkpoint<select class="select" id="error-size">{% for s in model_sizes %}<option value="{{ s }}" {% if s == '68m' %}selected{% endif %}>Ettin encoder · {{ s|upper }}</option>{% endfor %}</select></label><button class="btn" id="analyze-button" type="button">Evaluate validation set →</button><span class="muted" id="analysis-status">First run loads the checkpoint and validation data; results are cached until the server restarts.</span></div>
+      <div id="analysis-error" class="viva-error" hidden></div>
+      <div id="analysis-results" hidden>
+        <div class="viva-summary" id="analysis-summary"></div>
+        <div class="grid viva-analysis-grid">
+          <section class="viva-subpanel"><div class="section-head"><div><h3>Confusion matrix</h3><p>Rows are gold labels; columns are model predictions.</p></div></div><div class="table-wrap"><table class="confusion-table"><thead><tr><th>Gold ↓ / Predicted →</th><th>Entailment</th><th>Neutral</th><th>Contradiction</th></tr></thead><tbody id="confusion-body"></tbody></table></div></section>
+          <section class="viva-subpanel"><div class="section-head"><div><h3>Checkpoint and split</h3><p id="analysis-meta"></p></div></div><p class="muted">This page computes predictions from the retained fine-tuned weights and compares them with the dataset’s gold validation labels. It does not use the hidden GLUE test set.</p><p class="muted" id="recorded-accuracy"></p></section>
+        </div>
+        <div class="section-head viva-mistakes-head"><div><h2>Confident wrong predictions</h2><p id="mistake-caption">Examples are sorted by confidence in the incorrect predicted label.</p></div></div>
+        <div id="mistake-list" class="grid mistake-grid"></div>
+        <p class="viva-footnote" id="analysis-note"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="viva-panel" id="panel-preprocessing" role="tabpanel" aria-labelledby="tab-preprocessing" hidden>
+    <div class="card panel">
+      <div class="section-head"><div><h2>Trace a sentence pair into model inputs</h2><p>Uses the selected Ettin tokenizer, the training max length (256), and the same premise/hypothesis order as MNLI training.</p></div><span class="tag good">ACTUAL TOKENIZER OUTPUT</span></div>
+      <div class="viva-controls"><label class="muted">Encoder tokenizer<select class="select" id="prep-size">{% for s in model_sizes %}<option value="{{ s }}" {% if s == '68m' %}selected{% endif %}>Ettin encoder · {{ s|upper }}</option>{% endfor %}</select></label><button class="btn" id="prep-example" type="button">Load example</button></div>
+      <div class="grid prep-input-grid">
+        <label class="muted">Premise<textarea class="select" id="prep-premise" rows="4">A woman is playing the violin on a concert stage.</textarea></label>
+        <label class="muted">Hypothesis<textarea class="select" id="prep-hypothesis" rows="4">A musician is performing.</textarea></label>
+      </div>
+      <button class="btn" id="trace-button" type="button">Tokenize this pair →</button>
+      <div id="prep-error" class="viva-error" hidden></div>
+      <div id="prep-results" hidden>
+        <div class="pipeline-flow" id="pipeline-flow"></div>
+        <div class="viva-summary" id="prep-summary"></div>
+        <div class="section-head"><div><h3>Token sequence</h3><p>Special tokens are marked. Positions and IDs are the real tokenizer outputs.</p></div><span class="tag" id="truncation-tag"></span></div>
+        <div class="table-wrap token-table-wrap"><table class="token-table"><thead><tr><th>Position</th><th>Token</th><th>Token ID</th><th>Attention mask</th><th>Type</th></tr></thead><tbody id="token-body"></tbody></table></div>
+        <div class="grid prep-arrays"><section class="viva-subpanel"><h3>input_ids</h3><code id="input-ids" class="array-output"></code></section><section class="viva-subpanel"><h3>attention_mask</h3><code id="attention-mask" class="array-output"></code></section></div>
+        <p class="viva-footnote">Training tokenizes examples first, then the batch collator right-pads each batch to its longest sequence. This single-example trace has no padding positions, so its attention mask is all 1s. Padding is masked with 0 when it is added in a batch.</p>
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}
+{% block extra_css %}
+<style>
+.viva-tabs{display:flex;gap:9px;border-bottom:1px solid var(--line);margin:0 0 18px;padding-bottom:10px;overflow:auto}.viva-tab{white-space:nowrap;border:1px solid var(--line);border-radius:10px;padding:11px 15px;color:#aebbd0;background:#111829;cursor:pointer;font-size:12px;font-weight:700}.viva-tab.active{color:var(--mint);border-color:#72e0c255;background:#72e0c211;box-shadow:inset 0 -2px var(--mint)}.viva-controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:18px 0}.viva-controls label{display:grid;gap:7px;min-width:220px}.viva-controls .select{min-width:220px}.viva-controls #analysis-status{max-width:520px;line-height:1.6}.viva-analysis-grid{grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr);margin-top:18px}.viva-subpanel{background:#0e1627;border:1px solid var(--line);border-radius:13px;padding:16px}.viva-subpanel h3{font-size:14px;margin:0 0 12px}.confusion-table{min-width:460px}.confusion-table td,.confusion-table th{text-align:center}.confusion-table th:first-child,.confusion-table td:first-child{text-align:left}.confusion-table td.diagonal{color:var(--mint);font-weight:700}.viva-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}.viva-stat{background:#0e1627;border:1px solid var(--line);border-radius:12px;padding:14px}.viva-stat span{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px}.viva-stat strong{display:block;margin-top:7px;font-size:20px}.mistake-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mistake-card{padding:17px;border:1px solid var(--line);border-radius:13px;background:#0e1627}.mistake-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:13px}.label-pair{font-size:11px;color:var(--muted)}.label-pair strong{color:var(--rose)}.mistake-card blockquote{margin:7px 0 12px;padding-left:11px;border-left:2px solid var(--line);color:#dbe3f0;font-size:12px;line-height:1.65}.mistake-card .quote-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}.prob-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.prob-chip{padding:5px 7px;border-radius:7px;background:#ffffff08;color:#b7c4d8;font:10px ui-monospace,monospace}.prob-chip.top{color:var(--rose);background:#ff829514}.viva-footnote{color:#91a0b9;font-size:11px;line-height:1.7;margin:16px 0 0}.viva-error{padding:13px 15px;border-radius:10px;color:#ffd8df;background:#ff829510;border:1px solid #ff829544;margin:13px 0;font-size:12px;line-height:1.6}.prep-input-grid{grid-template-columns:1fr 1fr;margin:14px 0}.prep-input-grid label{display:grid;gap:7px}.prep-input-grid textarea{width:100%;resize:vertical;line-height:1.6}.pipeline-flow{display:flex;align-items:stretch;gap:8px;overflow:auto;margin:20px 0}.pipeline-step{min-width:175px;flex:1;border:1px solid #72e0c233;background:#72e0c209;border-radius:10px;padding:12px;color:#c6d6e5;font-size:11px;line-height:1.5}.pipeline-step b{display:block;color:var(--mint);font-size:9px;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px}.pipeline-arrow{align-self:center;color:#667691}.token-table-wrap{max-height:480px}.token-table{min-width:540px}.token-table td{font-family:ui-monospace,SFMono-Regular,monospace;font-size:11px}.token-table .special-token{color:var(--mint)}.token-table tr.special-row{background:#72e0c207}.array-output{display:block;max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#cbd8eb;font:11px/1.7 ui-monospace,monospace}.prep-arrays{grid-template-columns:1fr 1fr;margin-top:13px}.viva-mistakes-head{margin:24px 0 12px}.viva-panel[hidden]{display:none!important}
+@media(max-width:760px){.viva-analysis-grid,.mistake-grid,.prep-input-grid,.prep-arrays{grid-template-columns:1fr}.viva-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.pipeline-arrow{display:none}.pipeline-flow{flex-direction:column}.pipeline-step{min-width:unset}.viva-controls{align-items:stretch}.viva-controls label,.viva-controls .select{width:100%}}
+</style>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.querySelectorAll('.viva-tab').forEach(tab=>tab.addEventListener('click',()=>{
+  document.querySelectorAll('.viva-tab').forEach(item=>{const active=item===tab;item.classList.toggle('active',active);item.setAttribute('aria-selected',String(active))});
+  document.querySelectorAll('.viva-panel').forEach(panel=>panel.hidden=panel.id!==`panel-${tab.dataset.tab}`);
+}));
+function setText(id,value){document.getElementById(id).textContent=value}
+function stat(label,value){const box=document.createElement('div');box.className='viva-stat';const l=document.createElement('span');l.textContent=label;const v=document.createElement('strong');v.textContent=value;box.append(l,v);return box}
+function showError(id,message){const box=document.getElementById(id);box.textContent=message;box.hidden=false}
+async function postForm(url,fields){const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(fields)});const data=await response.json();if(!response.ok||data.error)throw new Error(data.error||`Request failed (${response.status})`);return data}
+
+document.getElementById('analyze-button').addEventListener('click',async()=>{
+  const button=document.getElementById('analyze-button'),error=document.getElementById('analysis-error'),results=document.getElementById('analysis-results');
+  error.hidden=true;results.hidden=true;button.disabled=true;button.textContent='Evaluating 9,815 examples…';setText('analysis-status','Loading model and matched validation data; this may take a little while on the first run.');
+  try{const d=await postForm('/api/viva/errors',{size:document.getElementById('error-size').value});
+    const summary=document.getElementById('analysis-summary');summary.replaceChildren(stat('Matched validation accuracy',`${d.accuracy}%`),stat('Correct',`${d.correct.toLocaleString()} / ${d.total.toLocaleString()}`),stat('Incorrect',d.error_count.toLocaleString()),stat('Examples shown',String(d.examples_returned)));
+    const body=document.getElementById('confusion-body');body.replaceChildren();d.labels.forEach((label,i)=>{const tr=document.createElement('tr'),name=document.createElement('td');name.textContent=label;tr.append(name);d.confusion[i].forEach((count,j)=>{const td=document.createElement('td');td.textContent=count.toLocaleString();if(i===j)td.className='diagonal';tr.append(td)});body.append(tr)});
+    setText('analysis-meta',`${d.size.toUpperCase()} · ${d.checkpoint_file||'retained MNLI weights'} · LR ${d.best_learning_rate}`);
+    setText('recorded-accuracy',d.recorded_matched_accuracy==null?'Recorded matched accuracy is unavailable in run metadata.':`Saved run metadata matched accuracy: ${Number(d.recorded_matched_accuracy).toFixed(3)}%.`);
+    setText('analysis-note',d.note);
+    const list=document.getElementById('mistake-list');list.replaceChildren();
+    d.examples.forEach((item,index)=>{const card=document.createElement('article');card.className='mistake-card';
+      const head=document.createElement('div');head.className='mistake-head';const labels=document.createElement('div');labels.className='label-pair';labels.textContent=`Example ${item.row} · gold `;const gold=document.createElement('strong');gold.textContent=item.gold;labels.append(gold);const pred=document.createElement('span');pred.className='tag warn';pred.textContent=`Predicted ${item.predicted}`;head.append(labels,pred);card.append(head);
+      [['Premise',item.premise],['Hypothesis',item.hypothesis]].forEach(([label,text])=>{const cap=document.createElement('div');cap.className='quote-label';cap.textContent=label;const quote=document.createElement('blockquote');quote.textContent=text;card.append(cap,quote)});
+      const probs=document.createElement('div');probs.className='prob-row';d.labels.forEach(label=>{const chip=document.createElement('span');chip.className='prob-chip'+(label===item.predicted?' top':'');chip.textContent=`${label}: ${(item.label_probabilities[label]*100).toFixed(1)}%`;probs.append(chip)});card.append(probs);list.append(card);
+    });
+    setText('analysis-status',`Evaluation complete · ${d.total.toLocaleString()} validation examples · cached for this server session.`);results.hidden=false;
+  }catch(err){showError('analysis-error',err.message);setText('analysis-status','Could not complete this evaluation.');}
+  finally{button.disabled=false;button.textContent='Evaluate validation set →'}
+});
+
+document.getElementById('prep-example').addEventListener('click',()=>{document.getElementById('prep-premise').value='A woman is playing the violin on a concert stage.';document.getElementById('prep-hypothesis').value='A musician is performing.'});
+document.getElementById('trace-button').addEventListener('click',async()=>{
+  const button=document.getElementById('trace-button'),error=document.getElementById('prep-error'),results=document.getElementById('prep-results');error.hidden=true;results.hidden=true;button.disabled=true;button.textContent='Loading tokenizer…';
+  try{const d=await postForm('/api/viva/preprocess',{size:document.getElementById('prep-size').value,premise:document.getElementById('prep-premise').value,hypothesis:document.getElementById('prep-hypothesis').value});
+    const flow=document.getElementById('pipeline-flow');flow.replaceChildren();d.pipeline.forEach((step,i)=>{if(i){const arrow=document.createElement('span');arrow.className='pipeline-arrow';arrow.textContent='→';flow.append(arrow)}const box=document.createElement('div');box.className='pipeline-step';const n=document.createElement('b');n.textContent=`Step 0${i+1}`;box.append(n,document.createTextNode(step));flow.append(box)});
+    const summary=document.getElementById('prep-summary');summary.replaceChildren(stat('Model tokenizer',d.model_id),stat('Encoded shape',`[${d.input_shape.join(', ')}]`),stat('Tokens',String(d.token_count)),stat('Special tokens',String(d.special_token_count)));
+    setText('truncation-tag',d.was_truncated?`TRUNCATED · ${d.original_length} → ${d.max_length}`:`WITHIN ${d.max_length}-TOKEN LIMIT`);
+    const body=document.getElementById('token-body');body.replaceChildren();d.tokens.forEach(item=>{const tr=document.createElement('tr');if(item.special)tr.className='special-row';[item.position,item.token,item.id,item.attention,item.special?'special':'text'].forEach((value,i)=>{const td=document.createElement('td');td.textContent=value;if(item.special&&i===1)td.className='special-token';tr.append(td)});body.append(tr)});
+    setText('input-ids',`[${d.tokens.map(x=>x.id).join(', ')}]`);setText('attention-mask',`[${d.tokens.map(x=>x.attention).join(', ')}]`);results.hidden=false;
+  }catch(err){showError('prep-error',err.message)}finally{button.disabled=false;button.textContent='Tokenize this pair →'}
+});
+</script>
+{% endblock %}

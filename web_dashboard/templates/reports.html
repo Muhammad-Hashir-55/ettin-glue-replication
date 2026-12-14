@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Figures & Reports · Ettin GLUE Lab{% endblock %}
+{% block content %}
+<main class="container">
+  <div class="hero"><div><div class="eyebrow">REPORT LIBRARY · GENERATED FROM RUN ARTIFACTS</div><h1>Every plot. Every snapshot.</h1><p>Explore the report created after each encoder and decoder stage, compare the three metric conventions, and open the final figures and tables.</p></div><div class="hero-side"><a class="btn" href="/api/artifacts/documents/file/Ettin_GLUE_Replication_Report.pdf">PDF · Open final project report</a></div></div>
+  <section class="card panel" style="margin-bottom:18px"><div class="section-head"><div><h2>Choose a report snapshot</h2><p>Snapshots are preserved as generated; the final convention reports are the best place to start.</p></div><div class="toolbar"><label for="snapshot">Snapshot</label><select id="snapshot" class="select"></select></div></div><div id="snapshot-badges" class="toolbar"></div></section>
+  <div id="figures" class="grid figure-grid"></div>
+  <section class="card panel" style="margin-top:18px"><div class="section-head"><div><h2>Report tables &amp; conclusions</h2><p id="report-caption">Markdown snapshot from the selected report folder.</p></div><div class="toolbar" id="report-files"></div></div><pre id="markdown" class="markdown-view">Loading report…</pre></section>
+</main>
+{% endblock %}
+{% block extra_js %}
+<script>
+let reportData;
+const snapshots={{ snapshots|default([])|tojson }};
+const preferred=['final_modernbert','final_accuracy','final_f1','after_decoder-68m','after_encoder-68m'];
+function artifactUrl(category,path){return `/api/artifacts/${category}/file/${path.split('/').map(encodeURIComponent).join('/')}`}
+async function showReport(name){
+ const response=await fetch(`/api/dashboard/reports/${encodeURIComponent(name)}`);if(!response.ok)throw new Error('Report snapshot could not be loaded');reportData=await response.json();
+ document.getElementById('markdown').textContent=reportData.markdown;
+ document.getElementById('report-caption').textContent=`Snapshot: ${name} · raw Markdown from reports/${name}/tables.md`;
+ const figures=document.getElementById('figures');figures.replaceChildren();
+ const labels={'ours_vs_paper.png':'Our scores vs. the paper','learning_curves.png':'Learning curves','lr_sensitivity.png':'Learning-rate sensitivity','mnli_enc_vs_dec.png':'Encoder vs. decoder on MNLI'};
+ for(const f of reportData.figures){const card=document.createElement('figure');card.className='card figure-card';const img=document.createElement('img');img.src=artifactUrl('reports',f.path);img.alt=labels[f.name]||f.name;img.loading='lazy';img.onclick=()=>window.open(img.src,'_blank','noopener');const cap=document.createElement('figcaption');cap.innerHTML=`<span>${labels[f.name]||f.name}</span><a class="arrow-link" href="${artifactUrl('reports',f.path)}" target="_blank" rel="noopener">Open ↗</a>`;card.append(img,cap);figures.append(card)}
+ const links=document.getElementById('report-files');links.replaceChildren();for(const file of ['tables.md','main_table.csv','main_table.tex','all_runs.csv','sweep_detail.csv','convention_comparison.csv']){const a=document.createElement('a');a.className='btn';a.href=artifactUrl('reports',`${name}/${file}`);a.textContent=file;a.target='_blank';a.rel='noopener';links.append(a)}
+}
+async function init(){const res=await fetch('/api/dashboard/summary');const data=await res.json();const select=document.getElementById('snapshot');const names=data.report_snapshots;for(const name of names){const o=document.createElement('option');o.value=name;o.textContent=name;select.append(o)}const choice=preferred.find(x=>names.includes(x))||names[0];if(!choice){document.getElementById('markdown').textContent='No report snapshots found in the configured reports folder.';return}select.value=choice;select.addEventListener('change',()=>showReport(select.value).catch(e=>showToast(e.message,'error')));await showReport(choice);const badges=document.getElementById('snapshot-badges');for(const name of names){const b=document.createElement('button');b.className='btn';b.textContent=name;b.onclick=()=>{select.value=name;showReport(name).catch(e=>showToast(e.message,'error'))};badges.append(b)}}
+init().catch(e=>{document.getElementById('markdown').textContent=e.message;showToast(e.message,'error')});
+</script>
+{% endblock %}

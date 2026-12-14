@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Run Explorer · Ettin GLUE Lab{% endblock %}
+{% block content %}
+<main class="container">
+  <div class="hero"><div><div class="eyebrow">RAW EXPERIMENT RECORDS</div><h1>Run explorer.</h1><p>Search and filter the completed primary results. Every row links to its underlying `result.json` artifact.</p></div><div class="hero-side"><strong id="run-total">Loading run records…</strong><br>Main standard-profile experiment</div></div>
+  <section class="card panel">
+    <div class="toolbar" style="margin-bottom:16px">
+      <input id="search" class="select" type="search" placeholder="Search task, size, LR, model…" aria-label="Search runs">
+      <select id="filter-arch" class="select"><option value="">All architectures</option><option value="encoder">Encoder</option><option value="decoder">Decoder</option></select>
+      <select id="filter-size" class="select"><option value="">All sizes</option><option>17m</option><option>32m</option><option>68m</option></select>
+      <select id="filter-task" class="select"><option value="">All tasks</option>{% for t in glue_tasks %}<option value="{{ t }}">{{ task_labels.get(t,t) }}</option>{% endfor %}</select>
+      <select id="filter-stage" class="select"><option value="">All stages</option><option value="sweep">LR sweep</option><option value="seeds">Seeds</option></select>
+      <button id="reset" class="btn">Reset</button>
+    </div>
+    <div class="section-head"><h2>Completed runs</h2><span class="muted" id="visible-count"></span></div>
+    <div class="table-wrap"><table><thead><tr><th>Arch</th><th>Size</th><th>Task</th><th>Stage</th><th>Learning rate</th><th>Seed</th><th>Best epoch</th><th>Selection score</th><th>Training</th><th>Raw record</th></tr></thead><tbody id="runs-body"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody></table></div>
+  </section>
+  <p class="muted" style="margin:15px 3px">Quick-profile records (`results_quick/`) and the two-epoch experiment (`results_ep2/`) remain separate from this primary table. Find them in the Artifacts page.</p>
+</main>
+{% endblock %}
+{% block extra_js %}
+<script>
+let runs=[];const names={cola:'CoLA',sst2:'SST-2',mrpc:'MRPC',stsb:'STS-B',qqp:'QQP',mnli:'MNLI',qnli:'QNLI',rte:'RTE'};
+const fields=['filter-arch','filter-size','filter-task','filter-stage'];
+function renderRuns(){const q=document.getElementById('search').value.toLowerCase().trim();const filters=Object.fromEntries(fields.map(id=>[id,document.getElementById(id).value]));const shown=runs.filter(r=>(!q||`${r.arch} ${r.size} ${r.task} ${r.stage} ${r.lr} ${r.seed} ${r.best_score}`.toLowerCase().includes(q))&&(!filters['filter-arch']||r.arch===filters['filter-arch'])&&(!filters['filter-size']||r.size===filters['filter-size'])&&(!filters['filter-task']||r.task===filters['filter-task'])&&(!filters['filter-stage']||r.stage===filters['filter-stage']));document.getElementById('visible-count').textContent=`Showing ${shown.length} of ${runs.length}`;const body=document.getElementById('runs-body');body.replaceChildren();for(const r of shown){const tr=document.createElement('tr');const vals=[r.arch.toUpperCase(),r.size.toUpperCase(),names[r.task]||r.task,r.stage,r.lr,r.seed,r.best_epoch,r.best_score==null?'—':Number(r.best_score).toFixed(2),`${r.train_minutes} min`];for(const v of vals){const td=document.createElement('td');td.textContent=v;tr.append(td)}const td=document.createElement('td');const a=document.createElement('a');a.className='arrow-link';a.href=`/api/artifacts/results/file/${r.result_path.split('/').map(encodeURIComponent).join('/')}`;a.target='_blank';a.rel='noopener';a.textContent='Open JSON ↗';td.append(a);tr.append(td);body.append(tr)}if(!shown.length)body.innerHTML='<tr><td colspan="10" class="empty">No runs match these filters.</td></tr>'}
+async function init(){const response=await fetch('/api/explorer/data?limit=1000');const data=await response.json();runs=data.runs;document.getElementById('run-total').textContent=`${data.total} finished records`;for(const id of fields)document.getElementById(id).addEventListener('change',renderRuns);document.getElementById('search').addEventListener('input',renderRuns);document.getElementById('reset').addEventListener('click',()=>{for(const id of fields)document.getElementById(id).value='';document.getElementById('search').value='';renderRuns()});renderRuns()}
+init().catch(e=>showToast(e.message,'error'));
+</script>
+{% endblock %}

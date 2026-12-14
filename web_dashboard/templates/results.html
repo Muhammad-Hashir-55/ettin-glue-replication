@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}GLUE Results · Ettin GLUE Lab{% endblock %}
+{% block content %}
+<main class="container">
+  <div class="hero"><div><div class="eyebrow">RESULTS WORKBENCH · ALL EIGHT TASKS</div><h1>Scores with the full story.</h1><p>Compare the paper, best learning-rate sweep, and seed runs. The dashboard reads raw run metrics and applies the selected scoring convention.</p></div><div class="hero-side"><strong>Primary experiment</strong><br>Encoder GLUE · 17M / 32M / 68M<br>Decoder extension · MNLI</div></div>
+  <div class="toolbar" style="margin:22px 0"><label for="convention">Scoring convention</label><select class="select" id="convention"><option value="modernbert">ModernBERT (project default)</option><option value="accuracy">Accuracy</option><option value="f1">F1</option></select><label for="size" style="margin-left:8px">Model size</label><select class="select" id="size"><option>17m</option><option>32m</option><option>68m</option></select><span class="muted" id="results-note"></span></div>
+  <div class="grid dash-grid">
+    <section class="card panel"><div class="section-head"><div><h2>Encoder GLUE by task</h2><p>Paper · best sweep · seed mean</p></div></div><div class="chart-wrap"><canvas id="task-chart" aria-label="Grouped comparison chart"></canvas></div><div class="muted">All scores are percentages. Hover not required: exact values are shown in the table below.</div></section>
+    <section class="card panel"><div class="section-head"><div><h2>Size scaling</h2><p>Seed mean GLUE average, with sweep fallback for incomplete stages.</p></div></div><div id="size-cards" class="grid"></div><div id="success-checks" class="status-banner"></div></section>
+  </div>
+  <section class="card panel" style="margin-top:18px"><div class="section-head"><div><h2 id="table-heading">17M · task breakdown</h2><p>Seed standard deviation uses the sample estimate. Empty values mean the source run is unavailable.</p></div></div><div class="table-wrap"><table><thead><tr><th>GLUE task</th><th>Paper</th><th>Best sweep</th><th>Seed mean</th><th>Seed std</th><th>Mean gap</th></tr></thead><tbody id="score-rows"></tbody></table></div></section>
+  <section class="card panel" style="margin-top:18px"><div class="section-head"><div><h2>Paired decoders · MNLI matched accuracy</h2><p>Encoder and decoder models trained at the same size; direct comparison with paper values.</p></div><span class="tag decoder">DECODER EXTENSION</span></div><div class="table-wrap"><table><thead><tr><th>Size</th><th>Encoder ours</th><th>Encoder paper</th><th>Decoder ours</th><th>Decoder paper</th><th>Our gap</th><th>Paper gap</th></tr></thead><tbody id="decoder-rows"></tbody></table></div></section>
+</main>
+{% endblock %}
+{% block extra_js %}
+<script>
+const taskNames={cola:'CoLA',sst2:'SST-2',mrpc:'MRPC',stsb:'STS-B',qqp:'QQP',mnli:'MNLI',qnli:'QNLI',rte:'RTE'};
+let data;
+const fmt=x=>x==null?'—':Number(x).toFixed(1);
+function drawChart(model){
+ const canvas=document.getElementById('task-chart'), box=canvas.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+ canvas.width=Math.max(1,box.width*dpr); canvas.height=Math.max(1,box.height*dpr);
+ const c=canvas.getContext('2d'); c.scale(dpr,dpr); const w=box.width,h=box.height;
+ const pad={l:38,r:12,t:18,b:42}, plotW=w-pad.l-pad.r,plotH=h-pad.t-pad.b;
+ c.clearRect(0,0,w,h); c.font='10px Inter, sans-serif'; c.textAlign='right'; c.textBaseline='middle';
+ for(let y=0;y<=100;y+=20){let yy=pad.t+plotH*(1-y/100);c.strokeStyle='#25324a';c.beginPath();c.moveTo(pad.l,yy);c.lineTo(w-pad.r,yy);c.stroke();c.fillStyle='#8390a8';c.fillText(String(y),pad.l-8,yy)}
+ const keys=['paper_score','ours_best_sweep','ours_seed_mean'],colors=['#71819d','#88a9ff','#72e0c2'],barGroup=plotW/model.tasks.length,barW=Math.min(18,barGroup*.19);
+ model.tasks.forEach((t,i)=>{keys.forEach((key,j)=>{let v=t[key];if(v==null)return;let x=pad.l+i*barGroup+barGroup/2+(j-1)*(barW+3)-barW/2;let bh=plotH*v/100;c.fillStyle=colors[j];c.beginPath();c.roundRect(x,pad.t+plotH-bh,barW,bh,4);c.fill()});c.fillStyle='#aab5cb';c.textAlign='center';c.textBaseline='top';c.fillText(taskNames[t.task],pad.l+i*barGroup+barGroup/2,pad.t+plotH+10)});
+ document.getElementById('results-note').textContent=`${model.tasks.filter(t=>t.ours_seed_mean!=null).length}/8 tasks have seed results`;
+}
+function render(){
+ if(!data)return;const model=data.comparison.models.find(m=>m.size===document.getElementById('size').value);
+ document.getElementById('table-heading').textContent=`${model.size.toUpperCase()} · task breakdown`;drawChart(model);
+ const tbody=document.getElementById('score-rows');tbody.replaceChildren();
+ for(const t of model.tasks){const tr=document.createElement('tr');const vals=[taskNames[t.task],fmt(t.paper_score),fmt(t.ours_best_sweep),fmt(t.ours_seed_mean),fmt(t.ours_seed_std),t.diff_seed==null?'—':`${Number(t.diff_seed)>0?'+':''}${fmt(t.diff_seed)}`];for(const value of vals){const td=document.createElement('td');td.textContent=value;tr.append(td)}tbody.append(tr)}
+ const cards=document.getElementById('size-cards');cards.replaceChildren();for(const m of data.comparison.models){const el=document.createElement('div');el.className='card';el.style.cssText='padding:14px;border-radius:12px;background:#0e1728';el.innerHTML=`<div class="muted">ETTIN ENC · ${m.size.toUpperCase()}</div><div style="font:600 26px Inter;margin:7px 0;color:var(--mint)">${fmt(m.ours_seed_mean_avg)}</div><div class="muted">paper ${fmt(m.paper.avg)} · gap ${m.ours_seed_mean_avg==null?'—':fmt(m.ours_seed_mean_avg-m.paper.avg)}</div>`;cards.append(el)}
+ const avgs=data.comparison.models.map(m=>m.ours_seed_mean_avg);const ordered=avgs.length===3&&avgs[0]<avgs[1]&&avgs[1]<avgs[2];const allWithin=avgs.every((v,i)=>v!=null&&Math.abs(v-data.comparison.models[i].paper.avg)<=1);document.getElementById('success-checks').innerHTML=`<span>Size ordering: <b>${ordered?'reproduced':'not yet met'}</b></span><span>All model averages within 1 point: <b>${allWithin?'yes':'no'}</b></span>`;
+ const dec=document.getElementById('decoder-rows');dec.replaceChildren();for(const d of data.mnli_encoder_decoder){const tr=document.createElement('tr');const vals=[d.size.toUpperCase(),fmt(d.encoder_score),fmt(d.paper_encoder),fmt(d.decoder_score),fmt(d.paper_decoder),fmt(d.gap_ours),fmt(d.gap_paper)];for(const v of vals){const td=document.createElement('td');td.textContent=v;tr.append(td)}dec.append(tr)}
+}
+async function load(){const conv=document.getElementById('convention').value;const res=await fetch(`/api/dashboard/summary?convention=${conv}`);if(!res.ok)throw new Error('Could not load results');data=await res.json();render()}
+const params=new URLSearchParams(location.search);if(['17m','32m','68m'].includes(params.get('size')))document.getElementById('size').value=params.get('size');if(['modernbert','accuracy','f1'].includes(params.get('convention')))document.getElementById('convention').value=params.get('convention');document.getElementById('convention').addEventListener('change',load);document.getElementById('size').addEventListener('change',render);window.addEventListener('resize',render);load().catch(e=>showToast(e.message,'error'));
+</script>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Beat the Paper · Ettin GLUE Lab{% endblock %}
+{% block content %}
+<main class="container">
+  <div class="hero"><div><div class="eyebrow">INTERACTIVE · MODEL SCALING</div><h1>Beat the paper.</h1><p>Can you tell which model size performs better on a randomly selected GLUE task?</p></div><div class="hero-side"><strong>Score <span id="game-score">{{ game_score }}</span></strong><br><span id="game-rounds">{{ game_rounds }}</span> rounds played</div></div>
+  <section class="card panel" style="max-width:850px;margin:auto"><div class="section-head"><div><h2 id="task-label">{{ current_round.task_label }}</h2><p>Pick the model with the higher task score. The exact scores show after your guess.</p></div><span class="tag">ROUND <span id="round-count">{{ game_rounds+1 }}</span></span></div>
+    <div class="grid" style="grid-template-columns:1fr auto 1fr;align-items:center;gap:15px;margin:26px 0">
+      <button id="guess-a" class="card feature-card" style="cursor:pointer;text-align:center;min-height:175px"><span class="eyebrow">MODEL A</span><strong style="font:600 32px Inter;color:var(--blue)">{{ current_round.size_a|upper }}</strong><span class="muted" id="score-a">?</span></button>
+      <strong style="color:var(--muted);font:700 18px Inter">VS</strong>
+      <button id="guess-b" class="card feature-card" style="cursor:pointer;text-align:center;min-height:175px"><span class="eyebrow">MODEL B</span><strong style="font:600 32px Inter;color:var(--mint)">{{ current_round.size_b|upper }}</strong><span class="muted" id="score-b">?</span></button>
+    </div>
+    <div id="game-result" class="status-banner" hidden></div><div class="toolbar"><button class="btn" id="next-round" hidden>Next matchup →</button></div>
+  </section>
+  <section class="card panel" style="max-width:850px;margin:18px auto 0"><div class="section-head"><div><h2>Recent guesses</h2><p>Session state is held in memory by the dashboard process.</p></div></div><div class="table-wrap"><table><thead><tr><th>Task</th><th>Matchup</th><th>Outcome</th></tr></thead><tbody id="history">{% for h in game_history|reverse %}<tr><td>{{ h.task }}</td><td>{{ h.size_a }} ({{ h.score_a }}) vs {{ h.size_b }} ({{ h.score_b }})</td><td>{% if h.correct %}Correct{% else %}Missed{% endif %}</td></tr>{% else %}<tr><td colspan="3" class="empty">Play a round to start your history.</td></tr>{% endfor %}</tbody></table></div></section>
+</main>
+{% endblock %}
+{% block extra_js %}
+<script>
+const round={{ current_round|tojson }};let submitted=false;
+async function guess(choice){if(submitted)return;submitted=true;for(const id of ['guess-a','guess-b'])document.getElementById(id).disabled=true;try{const res=await fetch('/api/game/guess',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({session_id:'default',guess:choice})});const d=await res.json();if(!res.ok)throw new Error(d.error||'Could not submit guess');document.getElementById('game-score').textContent=d.score;document.getElementById('game-rounds').textContent=d.rounds;document.getElementById('score-a').textContent=round.score_a.toFixed(1);document.getElementById('score-b').textContent=round.score_b.toFixed(1);const result=document.getElementById('game-result');result.hidden=false;result.textContent=`${d.correct?'Correct':'Not quite'} — ${round.winner==='A'?round.size_a:round.size_b} scored higher (${Math.max(round.score_a,round.score_b).toFixed(1)}).`;document.getElementById('next-round').hidden=false;showToast(d.correct?'Nice call!':'Good try — check the score gap.',d.correct?'success':'info')}catch(err){submitted=false;for(const id of ['guess-a','guess-b'])document.getElementById(id).disabled=false;showToast(err.message,'error')}}
+document.getElementById('guess-a').addEventListener('click',()=>guess('A'));document.getElementById('guess-b').addEventListener('click',()=>guess('B'));document.getElementById('next-round').addEventListener('click',()=>location.reload());
+</script>
+{% endblock %}

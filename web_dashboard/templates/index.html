@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Overview · Ettin GLUE Lab{% endblock %}
+{% block content %}
+<main class="container">
+  <div class="hero"><div><div class="eyebrow">REPRODUCIBILITY PROJECT · ICLR 2026 PAPER</div><h1>One experiment.<br>Eight tasks. Six models.</h1><p>A live view of the completed Ettin GLUE replication: three encoder sizes across all GLUE tasks, plus the paired decoder extension on MNLI. Results, checkpoints, run logs, and generated reports are connected directly to this repository.</p></div><div class="hero-side"><strong>Weller et al. · “Seq vs Seq”</strong><br>GLUE validation · ModernBERT scoring<br><a class="arrow-link" href="/reports">Read final report →</a></div></div>
+  <div id="run-status" class="status-banner"><span><i class="dot"></i>Loading orchestration status…</span><a class="arrow-link" href="/artifacts">Browse artifacts →</a></div>
+  <div class="grid kpis">
+    <article class="card kpi"><div class="kpi-label">COMPLETED TRAINING RUNS</div><div class="kpi-value" id="kpi-runs">—</div><div class="kpi-note">Main results/ experiment tree</div></article>
+    <article class="card kpi"><div class="kpi-label">GPU TRAINING TIME</div><div class="kpi-value" id="kpi-hours">—</div><div class="kpi-note">Summed from recorded run metadata</div></article>
+    <article class="card kpi"><div class="kpi-label">MNLI CHECKPOINTS</div><div class="kpi-value" id="kpi-checkpoints">—</div><div class="kpi-note">Standard + quick retained weights</div></article>
+    <article class="card kpi"><div class="kpi-label">CHECKPOINT STORAGE</div><div class="kpi-value" id="kpi-storage">—</div><div class="kpi-note">Four .pt files, with run metadata</div></article>
+  </div>
+  <div class="grid dash-grid">
+    <section class="card panel"><div class="section-head"><div><h2>Encoder GLUE averages</h2><p>Paper reference compared with this run’s seed mean.</p></div><a class="arrow-link" href="/results">All task scores →</a></div><div id="model-averages" class="grid"></div></section>
+    <section class="card panel"><div class="section-head"><div><h2>Paired decoder extension</h2><p>Matched MNLI accuracy · encoder vs decoder</p></div><span class="tag decoder">MNLI</span></div><div class="table-wrap"><table style="min-width:450px"><thead><tr><th>Size</th><th>Encoder</th><th>Decoder</th><th>Gap</th></tr></thead><tbody id="decoder-summary"></tbody></table></div><p class="muted" style="margin-top:14px">All three paired decoder stages were run by <code>run_all.sh</code>.</p></section>
+  </div>
+  <section class="card panel" style="margin-top:18px"><div class="section-head"><div><h2>Full run orchestration</h2><p>Sequential stages recorded by the repository’s `run_all.sh` master log.</p></div><span class="tag good" id="orchestration-tag">Checking</span></div><p class="muted">Execution order: enc17 → epochtest → enc32 → enc68 → dec17 → dec32 → dec68 → final reports</p><div id="run-groups" class="grid feature-grid"></div></section>
+  <section class="card panel" style="margin-top:18px"><div class="section-head"><div><h2>Retained MNLI checkpoints</h2><p>Actual `.pt` weights and companion JSON metadata found in the checkpoint folders.</p></div><span class="tag" id="checkpoint-total">Loading</span></div><div id="checkpoint-cards" class="grid checkpoint-grid"></div></section>
+  <section class="grid feature-grid" style="margin-top:18px">
+    <article class="card feature-card"><div><span class="eyebrow">QUICK SANITY RUN</span><h2 class="card-title" style="margin-top:9px">Separate experiment tree</h2><p id="quick-summary">Loading quick-profile records…</p></div><a class="arrow-link" href="/artifacts">Browse results_quick →</a></article>
+    <article class="card feature-card"><div><span class="eyebrow">EPOCH SCHEDULE CHECK</span><h2 class="card-title" style="margin-top:9px">Two-epoch SST-2 + QNLI</h2><p id="epoch-summary">Loading epoch-test records…</p></div><a class="arrow-link" href="/artifacts">Browse results_ep2 →</a></article>
+    <article class="card feature-card"><div><span class="eyebrow">RETAINED WEIGHTS</span><h2 class="card-title" style="margin-top:9px">MNLI encoder checkpoints</h2><p>Best MNLI checkpoints are retained for 17M, 32M, and 68M encoders. The final MNLI checkpoint also feeds the transfer tasks.</p></div><a class="arrow-link" href="/artifacts">See checkpoint metadata →</a></article>
+  </section>
+  <section class="grid feature-grid" style="margin-top:18px">
+    <article class="card feature-card"><div><span class="eyebrow">REPORTS &amp; FIGURES</span><h2 class="card-title" style="margin-top:9px">See the evidence</h2><p>Final score tables, convention comparisons, learning curves, learning-rate sensitivity, and the encoder/decoder MNLI chart.</p></div><a class="arrow-link" href="/reports">Open report library →</a></article>
+    <article class="card feature-card"><div><span class="eyebrow">RAW RUN DATA</span><h2 class="card-title" style="margin-top:9px">Explore every result</h2><p>Filter the 198 main runs across encoder GLUE and paired decoder MNLI. Quick-profile and two-epoch runs remain in their own result trees.</p></div><a class="arrow-link" href="/explorer">Open run explorer →</a></article>
+    <article class="card feature-card"><div><span class="eyebrow">CHECKPOINTS · LOGS · FILES</span><h2 class="card-title" style="margin-top:9px">All the artifacts</h2><p>Download retained MNLI `.pt` checkpoints, read `run_all.sh` logs, and browse nested `results/` and `reports/` folders.</p></div><a class="arrow-link" href="/artifacts">Open artifact vault →</a></article>
+  </section>
+</main>
+{% endblock %}
+{% block extra_js %}
+<script>
+const fmt=v=>v==null?'—':Number(v).toFixed(1);
+function bytes(v){return v>=1e9?(v/1e9).toFixed(2)+' GB':(v/1e6).toFixed(0)+' MB'}
+async function loadOverview(){
+ const response=await fetch('/api/dashboard/summary');if(!response.ok)throw new Error('Could not read experiment results');const d=await response.json();
+ document.getElementById('kpi-runs').textContent=d.project.runs;
+ document.getElementById('kpi-hours').textContent=d.project.training_hours+'h';
+ document.getElementById('kpi-checkpoints').textContent=d.checkpoints.length;
+ document.getElementById('kpi-storage').textContent=bytes(d.checkpoint_bytes);
+ const status=document.getElementById('run-status');status.replaceChildren();const statusText=document.createElement('span');const dot=document.createElement('i');dot.className='dot';statusText.append(dot,document.createTextNode(d.project.run_all_complete?'Full run_all.sh sequence completed. All encoder, decoder, and report stages finished.':'run_all.sh is not marked complete. Check the latest run log for status.'));const logsLink=document.createElement('a');logsLink.className='arrow-link';logsLink.href='/artifacts';logsLink.textContent='Open run logs →';status.append(statusText,logsLink);
+ document.getElementById('orchestration-tag').textContent=d.project.run_all_complete?'ALL STAGES FINISHED':'IN PROGRESS / UNKNOWN';
+ const models=document.getElementById('model-averages');models.classList.add('checkpoint-grid');
+ for(const m of d.comparison.models){const el=document.createElement('div');el.style.cssText='padding:14px;border-radius:12px;background:#0e1728;border:1px solid var(--line)';el.innerHTML=`<div class="muted">ETTIN ENCODER · ${m.size.toUpperCase()}</div><div style="font:600 27px Inter;margin:8px 0;color:var(--mint)">${fmt(m.ours_seed_mean_avg)}</div><div class="muted">paper ${fmt(m.paper.avg)} · ${m.ours_seed_mean_avg==null?'partial':`${fmt(m.ours_seed_mean_avg-m.paper.avg)} pts`}</div>`;models.append(el)}
+ const decoder=document.getElementById('decoder-summary');for(const m of d.mnli_encoder_decoder){const tr=document.createElement('tr');for(const v of [m.size.toUpperCase(),fmt(m.encoder_score),fmt(m.decoder_score),fmt(m.gap_ours)]){const td=document.createElement('td');td.textContent=v;tr.append(td)}decoder.append(tr)}
+ const groups=document.getElementById('run-groups');for(const g of d.run_groups){const el=document.createElement('article');el.className='card feature-card';el.style.minHeight='140px';const expected=g.arch==='encoder'?60:6;el.innerHTML=`<div><span class="tag ${g.arch==='decoder'?'decoder':'good'}">${g.arch.toUpperCase()}</span><h2 class="card-title" style="margin-top:12px">${g.size.toUpperCase()}</h2><p>${g.sweep||0} sweep + ${g.seeds||0} seed runs · ${g.tasks.length} tasks · ${(g.minutes/60).toFixed(1)} training h</p></div><div class="muted">${g.arch==='encoder'?'GLUE encoder replication':'paired decoder MNLI extension'}</div>`;groups.append(el)}
+ const checkpointCards=document.getElementById('checkpoint-cards');document.getElementById('checkpoint-total').textContent=`${d.checkpoints.length} files · ${bytes(d.checkpoint_bytes)}`;
+ for(const c of d.checkpoints){const el=document.createElement('article');el.className='card checkpoint';const m=c.metadata||{};const size=(c.size_bytes/1e6).toFixed(1);const href=`/api/artifacts/${c.artifact_category}/file/${c.artifact_path.split('/').map(encodeURIComponent).join('/')}`;el.innerHTML=`<span class="tag ${c.group==='quick'?'warn':'good'}">${c.group.toUpperCase()} RUN</span><div style="margin-top:12px"><strong>${c.model.replace('encoder-','Ettin encoder · ')}</strong><div class="size">${size} MB</div><p>Best run lr ${m.lr??'—'} · epoch ${m.best_epoch??'—'}<br>Selection score ${m.score==null?'—':Number(m.score).toFixed(2)} · ${m.run??'metadata unavailable'}</p><a class="btn" href="${href}">↓ Download .pt</a></div>`;checkpointCards.append(el)}
+ document.getElementById('quick-summary').textContent=`${d.side_experiments.quick_runs} runs in results_quick/; a faster real-data check, kept separate from the standard replication.`;
+ document.getElementById('epoch-summary').textContent=`${d.side_experiments.epoch_test_runs} runs in results_ep2/; the extra short-schedule check is not mixed into the main GLUE averages.`;
+}
+loadOverview().catch(e=>{document.getElementById('run-status').textContent=e.message;showToast(e.message,'error')});
+</script>
+{% endblock %}

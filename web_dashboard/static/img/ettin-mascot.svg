@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+  <title id="title">Ettin twin-head mascot</title>
+  <desc id="desc">Two friendly little model faces on a mint background.</desc>
+  <defs>
+    <linearGradient id="tile" x1="5" y1="4" x2="59" y2="62" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#82f0cf"/>
+      <stop offset="1" stop-color="#49d4b2"/>
+    </linearGradient>
+    <linearGradient id="buddy" x1="36" y1="12" x2="55" y2="40" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5966a5"/>
+      <stop offset="1" stop-color="#35436f"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="20" fill="url(#tile)"/>
+  <path d="M42 11c-1.1 0-2 .9-2 2v2.1a12 12 0 0 0-8.8 11.5v4.1c0 6.7 5.4 12.1 12.1 12.1h1.4c6.7 0 12.1-5.4 12.1-12.1v-4.1c0-5.5-3.7-10.2-8.8-11.6V13c0-1.1-.9-2-2-2h-4Z" fill="url(#buddy)"/>
+  <path d="M10 27.5c0-7.2 5.8-13 13-13s13 5.8 13 13v2c4.1 2.1 6.9 6.4 6.9 11.3v2.4c0 7-5.7 12.7-12.7 12.7h-8.5c-7 0-12.7-5.7-12.7-12.7v-2.4c0-4.9 2.8-9.2 6.9-11.3v-2Z" fill="#17243d"/>
+  <path d="M17.5 28.5c1.6-1.8 3.4-2.7 5.5-2.7s3.9.9 5.5 2.7" fill="none" stroke="#72e0c2" stroke-linecap="round" stroke-width="2.2"/>
+  <circle cx="19.5" cy="37.5" r="1.8" fill="#f4fbff"/>
+  <circle cx="27" cy="37.5" r="1.8" fill="#f4fbff"/>
+  <path d="M19.5 44c1.4 1.5 3 2.2 4.8 2.2s3.4-.7 4.8-2.2" fill="none" stroke="#72e0c2" stroke-linecap="round" stroke-width="2"/>
+  <circle cx="41.3" cy="25.5" r="1.4" fill="#fff"/>
+  <circle cx="48.5" cy="25.5" r="1.4" fill="#fff"/>
+  <path d="M41.5 31c1 1.1 2.1 1.6 3.4 1.6s2.4-.5 3.4-1.6" fill="none" stroke="#b8c6ff" stroke-linecap="round" stroke-width="1.6"/>
+  <path d="m53.5 8 .9 2.3 2.4.9-2.4.9-.9 2.4-.9-2.4-2.3-.9 2.3-.9.9-2.3Z" fill="#ffcb73"/>
+</svg>

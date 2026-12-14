@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}MNLI Checkpoint Demo · Ettin GLUE Lab{% endblock %}
+{% block content %}
+<main class="container">
+  <div class="hero"><div><div class="eyebrow">LIVE CHECKPOINT DEMO · MNLI</div><h1>Try a retained model.</h1><p>Run an example through a fine-tuned Ettin encoder checkpoint that is actually stored in this repository.</p></div><div class="hero-side"><strong>Available weights</strong><br>MNLI · 17M / 32M / 68M</div></div>
+  <div class="grid dash-grid">
+    <section class="card panel"><div class="section-head"><div><h2>Natural language inference</h2><p>Enter a premise and hypothesis. The model predicts entailment, neutral, or contradiction.</p></div><span class="tag good">CHECKPOINT BACKED</span></div>
+      <form id="inference-form" class="grid" style="gap:15px">
+        <input type="hidden" name="task" value="mnli">
+        <label class="muted">Model size<select class="select" style="display:block;margin-top:7px;width:100%" name="size">{% for s in model_sizes %}<option value="{{ s }}" {% if s == '68m' %}selected{% endif %}>Ettin encoder · {{ s|upper }}</option>{% endfor %}</select></label>
+        <div><div class="muted" style="margin-bottom:8px">Quick examples <span class="muted">· intended label shown</span></div><div class="example-presets"><button type="button" class="example-preset" data-example="entailment">Supports · Entailment</button><button type="button" class="example-preset" data-example="contradiction">Contradicts · Contradiction</button><button type="button" class="example-preset" data-example="neutral">Unclear · Neutral</button></div></div>
+        <label class="muted">Premise<textarea id="premise" class="select" style="display:block;margin-top:7px;width:100%;min-height:105px;resize:vertical" name="text1" required placeholder="A person is outdoors, riding a bicycle."></textarea></label>
+        <label class="muted">Hypothesis<textarea id="hypothesis" class="select" style="display:block;margin-top:7px;width:100%;min-height:105px;resize:vertical" name="text2" required placeholder="Someone is riding a bike outside."></textarea></label>
+        <button class="btn" id="infer-button" type="submit">Run MNLI prediction →</button>
+      </form>
+    </section>
+    <section id="prediction" class="card panel" style="align-self:start"><div class="section-head"><div><h2>Prediction</h2><p>The selected model’s fine-tuned MNLI checkpoint.</p></div></div><div id="prediction-empty" class="empty">Your model output will appear here.</div><div id="prediction-result" hidden><div class="eyebrow">PREDICTED LABEL</div><div id="prediction-label" style="font:600 35px Inter;color:var(--mint);margin:12px 0"></div><div class="muted">Confidence</div><div id="prediction-confidence" style="font-size:24px;margin:6px 0 18px"></div><p class="muted" id="prediction-meta"></p></div></section>
+  </div>
+  <section class="card panel" style="margin-top:18px"><div class="section-head"><div><h2>What is saved</h2><p>The run outputs preserve the selected MNLI encoder weights; other task runs preserve result metrics but not their model weights.</p></div><a class="arrow-link" href="/artifacts">Browse checkpoint .pt files →</a></div><p class="muted">The demo loads the best retained MNLI checkpoint listed in the experiment metadata. It does not reconstruct a model from scores or use a random classification head.</p></section>
+</main>
+{% endblock %}
+{% block extra_js %}
+<script>
+const examples={
+ entailment:{premise:'A woman is playing the violin on a concert stage.',hypothesis:'A musician is performing.'},
+ contradiction:{premise:'A boy is sitting quietly in a library reading a book.',hypothesis:'A boy is swimming in the ocean.'},
+ neutral:{premise:'A family is eating dinner at a restaurant.',hypothesis:'The restaurant is in Paris.'}
+};
+document.querySelectorAll('[data-example]').forEach(button=>button.addEventListener('click',()=>{const example=examples[button.dataset.example];document.getElementById('premise').value=example.premise;document.getElementById('hypothesis').value=example.hypothesis;showToast(`${button.textContent.trim()} example loaded`,'success')}));
+document.getElementById('inference-form').addEventListener('submit',async e=>{e.preventDefault();const button=document.getElementById('infer-button');button.disabled=true;button.textContent='Loading checkpoint and predicting…';try{const res=await fetch('/api/inference/predict',{method:'POST',body:new FormData(e.target)});const data=await res.json();if(!res.ok||data.error)throw new Error(data.error||`Request failed (${res.status})`);document.getElementById('prediction-empty').hidden=true;document.getElementById('prediction-result').hidden=false;document.getElementById('prediction-label').textContent=data.prediction;document.getElementById('prediction-confidence').textContent=data.confidence==null?'—':`${(data.confidence*100).toFixed(1)}%`;document.getElementById('prediction-meta').textContent=`${data.model_id} · best LR ${data.best_lr} · selection score ${Number(data.best_score).toFixed(2)}`;}catch(err){showToast(err.message,'error')}finally{button.disabled=false;button.textContent='Run MNLI prediction →'}})
+</script>
+{% endblock %}

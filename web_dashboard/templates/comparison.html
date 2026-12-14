@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Model Comparison · Ettin GLUE Lab{% endblock %}
+{% block content %}
+<main class="container">
+  <div class="hero"><div><div class="eyebrow">SCALING · ENCODER VS DECODER</div><h1>Matched model sizes.</h1><p>Compare the encoder GLUE scores across model scales, then inspect the paired decoder extension on MNLI.</p></div><div class="hero-side"><a class="btn" href="/results">Open interactive results →</a></div></div>
+  <section class="card panel"><div class="section-head"><div><h2>Encoder GLUE score matrix</h2><p>ModernBERT convention · seed mean with best-sweep fallback.</p></div><span class="tag good">8 TASKS</span></div><div class="table-wrap"><table><thead><tr><th>Task</th><th>Paper 17M</th><th>Ours 17M</th><th>Paper 32M</th><th>Ours 32M</th><th>Paper 68M</th><th>Ours 68M</th></tr></thead><tbody>
+  {% for task in models[0].tasks %}{% set task_i=loop.index0 %}<tr><td>{{ task.task|upper }}</td>{% for model in models %}<td>{{ "%.1f"|format(model.paper[task.task]) }}</td><td>{% set score=model.tasks[task_i].ours_seed_mean %}{% if score is none %}—{% else %}{{ "%.1f"|format(score) }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  <tr><td><strong>GLUE average</strong></td>{% for model in models %}<td><strong>{{ "%.1f"|format(model.paper.avg) }}</strong></td><td><strong>{% if model.ours_seed_mean_avg is none %}—{% else %}{{ "%.1f"|format(model.ours_seed_mean_avg) }}{% endif %}</strong></td>{% endfor %}</tr>
+  </tbody></table></div><p class="muted" style="margin-top:13px">Metric selection ambiguity is available on the <a class="arrow-link" href="/results">interactive results page</a>.</p></section>
+  <section class="grid feature-grid" style="margin-top:18px">
+    {% for model in models %}<article class="card feature-card"><div><span class="tag good">ENCODER</span><h2 class="card-title" style="margin-top:12px">{{ model.size|upper }}</h2><div style="font:600 28px Inter;color:var(--mint);margin-top:10px">{% if model.ours_seed_mean_avg is none %}—{% else %}{{ "%.1f"|format(model.ours_seed_mean_avg) }}{% endif %}</div><p>ours · paper {{ model.paper.avg }} · gap {% if model.ours_seed_mean_avg is none %}—{% else %}{{ "%.1f"|format(model.ours_seed_mean_avg-model.paper.avg) }}{% endif %}</p></div><a class="arrow-link" href="/results?size={{ model.size }}">View detailed scores →</a></article>{% endfor %}
+  </section>
+</main>
+{% endblock %}

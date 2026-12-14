@@ -6,3 +6,4 @@ results*/
 logs/
 reports/
 .ipynb_checkpoints/
+*.env
