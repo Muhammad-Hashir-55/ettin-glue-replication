@@ -1,0 +1,268 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist{nosep,leftmargin=1.4em,itemsep=0.25em}
+\renewcommand{\arraystretch}{1.08}
+\setlength{\bibsep}{2pt}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\small\thepage}
+
+\newcommand{\ours}{\textit{ours}}
+\graphicspath{{fig/}}
+
+\title{\textbf{Replicating the GLUE Results of the Ettin Encoders\\ on One Laptop GPU, with a Paired-Decoder Check}}
+\author{Muhammad Hashir Awaiz (Reg.\ No.\ 2023429) \and Muhammad Shaheer (Reg.\ No.\ 2023508)\\[0.4em]
+\small Ghulam Ishaq Khan Institute of Engineering Sciences and Technology (GIKI), Topi, Pakistan\\
+\small AI451 Natural Language Processing, course project\\
+\small Code: \texttt{ettin-glue-replication}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+We replicate the GLUE results of the Ettin encoders (17M, 32M and 68M parameters) from ``Seq vs Seq: An Open Suite of Paired Encoders and Decoders'' \citep{weller2025ettin}, using the released checkpoints and one RTX 4050 laptop GPU with 6~GB of memory. In total we ran 198 fine-tuning runs, which took 46.7 hours of training time. Averaged over the eight GLUE tasks, our three-seed means are 78.1, 82.2 and 85.8 for the three sizes, against 79.2, 83.5 and 87.2 in the paper. We are therefore 1.1 to 1.4 points below the paper, just outside the target of about one point we set in our proposal, and the ordering by model size is reproduced. Six of the eight tasks are within 1.7 points of the paper at every size (seed means). STS-B and MNLI match best. CoLA is the one clear failure: it matches at 17M but is 5 to 6 points low at 32M and 68M, and we could not explain it. Our search is 32 times smaller than the paper's (5 runs per task instead of 160 settings), which is a likely reason for part of the gap. As an extension we fine-tuned the paired decoders on MNLI. Every encoder beats its decoder, by 1.6, 3.6 and 3.1 points, against 1.9, 3.0 and 3.1 in the paper.
+\end{abstract}
+
+\section{Introduction}
+Ettin is a suite of encoder and decoder language models that share the same training data and recipe at each size \citep{weller2025ettin}. The authors use it to ask a simple question: when data, size and recipe are equal, are encoders better than decoders at classification tasks? The encoders are built on the ModernBERT architecture \citep{warner2024modernbert}. The paper reports fine-tuned GLUE scores \citep{wang2019glue} for the encoders and MNLI scores for both families.
+
+We chose to replicate the GLUE table for the three smallest encoders, because they can be fine-tuned on a consumer laptop. The project had three deliverables: our fine-tuning code, a table that compares our scores with the paper's for every task, and a short report that explains the differences and what we learned about reproducing the work. This report is the third one. The code and the notebooks are in the repository \texttt{ettin-glue-replication}.
+
+Our main findings are:
+\begin{itemize}
+\item The average GLUE score is reproduced to within 1.1 to 1.4 points (seed means) and the order 17M $<$ 32M $<$ 68M holds. The gain from one size to the next is also close to the paper's (4.1 and 3.6 points against 4.3 and 3.7).
+\item The gaps are not spread evenly. STS-B (within 0.3 points) and MNLI (within 1.0) match best. SST-2 and QQP sit steadily 1.3 to 1.7 points low. CoLA accounts for about half of the average gap at 32M and 68M.
+\item Scoring convention does not explain the average gap, but it changes single tasks, QQP in particular.
+\item The paper's headline encoder-versus-decoder result on MNLI is reproduced, including the way the gap grows with size.
+\end{itemize}
+
+\section{Setup}
+\subsection{Models and data}
+We use the public checkpoints \texttt{jhu-clsp/ettin-encoder-\{17m,32m,68m\}} (16.8M, 31.9M and 68.1M parameters) and, for the extension, \texttt{jhu-clsp/ettin-decoder-\{17m,32m,68m\}}. The encoders are fine-tuned with ModernBERT's sequence-classification head, using mean pooling over the tokens (our choice, because the paper does not state its pooling). The decoders have no ready-made head for this setting, and the paper does not describe how it fine-tunes them. We designed our own: the hidden state of the last real (non-padding) token goes through one linear layer. This is a choice of ours and not a replication of the paper.
+
+The data are the eight GLUE tasks. GLUE test labels are not public, so we score the validation sets (the paper does not say which split it reports, and validation is the usual choice for tables like this): CoLA 1,043 examples, SST-2 872, MRPC 408, STS-B 1,500, QQP 40,430, MNLI 9,815 (matched) and 9,832 (mismatched), QNLI 5,463 and RTE 277.
+
+\subsection{Fine-tuning recipe}
+The paper says it re-uses the ModernBERT evaluation setup, but it does not state the optimizer, schedule, sequence length or pooling. We copied the settings of the ModernBERT GLUE code as far as we could: AdamW with betas $(0.9, 0.98)$, epsilon $10^{-6}$ and decoupled weight decay \citep{loshchilov2019adamw}; a linear warm-up over the first 6\% of the steps followed by a linear decay to zero; bf16 mixed precision; and a maximum length of 256 tokens with dynamic padding. As in the paper, RTE, MRPC and STS-B start from the best MNLI checkpoint of the same model, with a freshly initialised classifier.
+
+For each task and model we ran one training run per learning rate (seed 42, five learning rates), evaluated after every epoch, and kept the best epoch. We call the best of these five runs the \emph{best of sweep}. We then re-ran the winning setting with three new seeds (101, 202, 303) and report the mean and standard deviation. For the two biggest tasks, MNLI and QQP, we ran only one new seed, so we have no standard deviation for them.
+
+\subsection{How our search differs from the paper's}
+We read Appendix F of the paper to get its protocol. Its grid has five learning rates, four weight decays, two batch sizes and four epoch settings, which gives 160 settings per model, and the best score per task is reported. Table~\ref{tab:search} puts the two searches side by side. Our search is 32 times smaller. We kept the learning-rate grid and fixed the other choices.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{5.9cm}@{}}
+\toprule
+ & Paper (Appendix F) & Ours \\
+\midrule
+Learning rate & $10^{-5}$, $3\times10^{-5}$, $5\times10^{-5}$, $8\times10^{-5}$, $10^{-4}$ & the same five \\
+Weight decay & $10^{-6}$, $5\times10^{-6}$, $8\times10^{-6}$, $10^{-5}$ & $10^{-5}$ \\
+Batch size & 16, 32 & 32 \\
+Epochs & 1 to 4 for MNLI, SST-2, RTE; 2, 5, 10, 12 for the rest & one schedule per task: 4 (MNLI, SST-2, RTE), 12 (CoLA, MRPC, STS-B), 5 (QNLI), 3 (QQP); best epoch kept \\
+Runs per task and model & 160 settings & 5 sweep runs, then 3 seed reruns (1 for MNLI, QQP) \\
+Reported number & best score of the search & best of the 5 runs, and the mean of the seed reruns \\
+\bottomrule
+\end{tabular}
+\caption{The paper's search and ours. QNLI and QQP are the largest tasks after MNLI, so we capped their schedules at 5 and 3 epochs to keep the total training time manageable on a laptop.}
+\label{tab:search}
+\end{table}
+
+\subsection{Metrics}
+The paper prints one number per task and does not say which metric it is. The ModernBERT GLUE code averages all metrics of a task, for example MRPC is the mean of accuracy and F1, and MNLI is the mean of matched and mismatched accuracy. We store every metric of every epoch, so we can compute several conventions without retraining. Our main tables use the \emph{ModernBERT convention}: Matthews correlation (MCC) for CoLA, accuracy for SST-2, QNLI and RTE, the mean of accuracy and F1 for MRPC and QQP, Spearman correlation for STS-B, and the mean of matched and mismatched accuracy for MNLI. The GLUE average is the plain mean of the eight task scores. Section~\ref{sec:glue} compares this with two other conventions.
+
+\subsection{Hardware and compute}
+All runs used one laptop: an HP Victus with an NVIDIA RTX 4050 Laptop GPU (5.77~GB visible to PyTorch), Linux Mint, Python 3.12.3, PyTorch 2.15.0 and Transformers 5.27.0. Before the long runs we measured the worst case: a full batch of 32 sequences of 256 tokens with the optimizer, plus an evaluation batch of 128. The 68M encoder peaks at 3.7~GB, about two thirds of the GPU's memory, so every model fits. The training times add up to 46.7 hours (Table~\ref{tab:compute} in the appendix).
+
+\section{Results}
+\subsection{GLUE replication}\label{sec:glue}
+Table~\ref{tab:main} gives the full comparison, and Figure~\ref{fig:gap} shows the gaps to the paper. On the eight-task average our seed means are 78.1, 82.2 and 85.8, which is 1.1, 1.3 and 1.4 points below the paper. For the best of the sweep, the gaps are 1.1, 1.5 and 1.1 points. Both views keep the order 17M $<$ 32M $<$ 68M, and the step from one size to the next (4.1 and 3.6 points for the seed means) is close to the paper's (4.3 and 3.7). Against the target in our proposal, the ordering is reproduced and the average is close but not within one point: every gap lies between 1.1 and 1.5.
+
+\input{tab/main}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{gap_to_paper.pdf}
+\caption{Our seed mean minus the paper's score, per task and model size. Error bars show the standard deviation over our seeds (none for MNLI and QQP). Bars below zero mean we score lower than the paper.}
+\label{fig:gap}
+\end{figure}
+
+By task, the gaps of the seed means are as follows.
+\begin{itemize}
+\item \textbf{STS-B} is the closest match: $-0.3$, $0.0$ and $-0.1$.
+\item \textbf{MNLI} is within 1.0 point at every size ($-0.6$, $-0.4$, $-1.0$), and \textbf{QNLI} within 1.1 ($-1.1$, $-1.0$, $-0.7$).
+\item \textbf{SST-2} ($-1.3$, $-1.3$, $-1.6$) and \textbf{QQP} ($-1.7$, $-1.7$, $-1.6$) are steadily about 1.5 points low.
+\item \textbf{MRPC} ranges from $+0.9$ (32M) to $-1.3$ (17M), and \textbf{RTE} from $-0.2$ to $-1.9$. These two are small, noisy sets. One RTE example is worth 0.36 points, and our seed standard deviation on RTE is 1.5 to 1.8 points at 32M and 68M, so gaps of about two points there are within normal noise.
+\item \textbf{CoLA} is the outlier: $-1.1$ at 17M, but $-6.3$ at 32M and $-5.2$ at 68M. We return to it in Section~\ref{sec:cola}.
+\end{itemize}
+The proposal expected the large tasks (MNLI, QQP, QNLI, SST-2) to match best. This is only half true: MNLI and QNLI do, but SST-2 and QQP are no closer than the small tasks, and the worst task is a small one.
+
+\paragraph{Scoring conventions.} Table~\ref{tab:conv} shows the average under three conventions. The gap to the paper changes little, between 1.1 and 1.4 points in every case, so the convention does not explain the average gap. It does matter for single tasks. Table~\ref{tab:metrics} lists every metric. For QQP, our accuracy (89.8, 90.8, 91.7) is within 0.2 points of the paper's QQP number (89.8, 91.0, 91.9), while our F1 is 3.0 to 3.4 points lower. It looks as if the paper's QQP number is an accuracy, and then the QQP gap of $-1.7$ in Table~\ref{tab:main} comes mostly from our averaging in the lower F1. For MRPC the data do not point to one metric: the paper's 86.0 at 17M lies between our accuracy (82.1) and F1 (87.3), while at 68M its 92.2 is close to our F1 (92.6) and far from our accuracy (89.8). At 32M it is closer to our accuracy. So the paper's convention cannot be recovered from our results, and we report the ModernBERT convention throughout. The other two conventions are in the repository.
+
+\input{tab/conventions}
+\input{tab/metrics}
+
+\subsection{Variation over seeds}
+Table~\ref{tab:seeds} in the appendix lists every run. The standard deviation over the three seeds is at most 0.4 points on SST-2, QNLI and STS-B, between 0.5 and 1.1 on MRPC, 1.2 to 1.3 on CoLA at 32M and 68M, and 0.6 to 1.8 on RTE. This matches the expectation from our proposal that small tasks are the most seed sensitive. Two warnings apply. First, we keep the best epoch of every run, and this hides part of the variation: the CoLA score of a single run varies by 5 to 6 MCC points over its epochs from epoch 4 on (Figure~\ref{fig:cola}). Second, with three seeds the standard deviation itself is only a rough number.
+
+A single run is not a stable number, even when it is the best of five. Across the 18 cells that have seed reruns, the best-of-sweep score differs from the seed mean by 0.6 points on average. The largest differences are RTE at 32M (the sweep run is 2.8 points \emph{below} the seed mean), SST-2 at 17M (0.9 below), and CoLA (the sweep run is 0.4 to 1.0 points \emph{above} the seed mean at all three sizes, which is what choosing the best of five runs would do). This is why we report both numbers.
+
+\subsection{Learning-rate sensitivity}
+Figure~\ref{fig:lr} shows, for every task and model, how far each learning rate falls below the best one (the full scores are in Table~\ref{tab:sweep} in the appendix).
+\begin{itemize}
+\item The lowest rate, $10^{-5}$, is the worst setting in 21 of the 24 task and model pairs. The exceptions are CoLA, SST-2 and QNLI at 68M.
+\item For the four large tasks, every rate from $3\times10^{-5}$ to $10^{-4}$ is within 1.1 points of the best one. The small tasks care more: CoLA loses up to 3.7 points and RTE up to 2.2 points inside the same range.
+\item Five pairs are best at the top of the grid, $10^{-4}$: STS-B at all three sizes, MRPC at 68M and QNLI at 17M. The paper's grid ends at $10^{-4}$ as well, so the top rate may also limit STS-B there, but we did not test higher rates.
+\item On MNLI, SST-2, QNLI and CoLA the best rate does not rise with model size and usually falls (Table~\ref{tab:bestlr}).
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{lr_sensitivity.pdf}
+\caption{Score minus the best score of the sweep, for every learning rate (log scale from $10^{-5}$ to $10^{-4}$). Each line is one model size. Zero marks the best learning rate.}
+\label{fig:lr}
+\end{figure}
+
+\subsection{Extension: encoders against paired decoders on MNLI}
+For each size we ran the same five-rate sweep on the decoder, and then one more seed at the best rate. Table~\ref{tab:dec} and Figure~\ref{fig:dec} show the result. The encoder beats its paired decoder at every size, by 1.6, 3.6 and 3.1 points, and the gap is larger for the two bigger sizes than for the smallest, as in the paper (1.9, 3.0, 3.1). The differences between our gaps and the paper's (0.3, 0.6 and 0.0) are of the size of the spread between two of our own runs of the same setting: if we take the best sweep run instead of the seed rerun, the gaps become 1.6, 2.9 and 3.3, a change of up to 0.7. We have one seed per model here, so we cannot call these differences real. Our decoder scores are 0.6 to 1.1 points below the paper's, about the same shortfall as for our encoders (0.5 to 1.1). The agreement of the gaps supports the claim that encoders are better at this task. It is weaker evidence that our decoder head is the same as the paper's, because the paper does not describe its head. Per training step, the decoders were about 20\% slower than the encoders of the same size.
+
+\input{tab/decoder}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.58\textwidth]{mnli_enc_dec.pdf}
+\caption{MNLI matched accuracy. Hollow markers are the paper's numbers, filled markers are ours. The line between them is our difference to the paper.}
+\label{fig:dec}
+\end{figure}
+
+\section{Analysis: where does the gap come from?}
+We have no experiment that isolates one cause, so this section ranks the explanations by how much evidence each has.
+
+\subsection{CoLA}\label{sec:cola}
+CoLA explains a lot. In the seed means it costs 0.8 points of the eight-task average at 32M and 0.7 at 68M, which is about 60\% and 50\% of the gaps of 1.3 and 1.4. At 17M it costs only 0.1. Without CoLA the average gaps would be $-1.2$, $-0.6$ and $-0.9$.
+
+The failure is not noise. Figure~\ref{fig:cola} shows the MCC of every sweep run after every epoch. At 32M no sweep run reaches the paper's 57.4 in any epoch (the best is 51.6), and at 68M none reaches 64.8 (the best is 60.4). At 32M the scores are flat after a few epochs. At 68M they are noisy and the best run peaks at the last epoch, still 4.4 points short. The best learning rate (3e-5 at both sizes) is inside the grid, so the grid edge is not the problem. The match at 17M (43.8 against 43.9) is useful: it argues against a plain bug in our data handling, tokenisation or metric, because those would hit all three sizes. We have three candidate causes that we did not test: our mean pooling (classification-token pooling is the other common choice), the single 12-epoch schedule (the paper's grid also has 2, 5 and 10 epochs), and the smaller search. We prepared two diagnostic runs, CoLA with classification-token pooling (about 40 minutes) and a CoLA epoch grid (about 50 minutes), but did not run them. CoLA therefore stays an open problem of this replication.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{cola_epochs.pdf}
+\caption{CoLA MCC after every epoch for the five sweep runs of each model size. The dashed line is the paper's score.}
+\label{fig:cola}
+\end{figure}
+
+\subsection{A smaller search}
+The paper reports the best of 160 settings per model, and we report the best of 5 runs, or the mean over seeds. Taking a maximum over more runs gives a higher number even if nothing else changes. If run-to-run noise were independent with standard deviation $\sigma$, the best of 160 runs would exceed the best of 5 by about $1.5\sigma$ (the expected maxima of normal samples are $1.16\sigma$ for 5 runs and $2.67\sigma$ for 160 runs; we computed these by simulation). The 160 settings are not independent draws, so this is only a rough scale. With our seed standard deviations, it gives about 0.6 points or less for SST-2, QNLI and STS-B, 0.7 to 1.7 points for MRPC, and up to 1.9 points for CoLA and 2.7 for RTE at the larger sizes (we have no standard deviation for MNLI and QQP). This is the right order of magnitude to explain part of the gaps on the small tasks. It cannot explain a steady shortfall of 1.3 to 1.6 points on SST-2, where our standard deviation is 0.1 to 0.4. The paper's search also varies weight decay and batch size, which we did not.
+
+\subsection{Schedule length and the epoch caps}
+In our runs the best epoch is often early (Table~\ref{tab:bestlr}): MNLI peaks at epoch 2 of 4 for the two larger models, and QNLI at epoch 2 to 5 of 5. In a single long schedule the learning rate is still high at those epochs, while the paper's grid also contains short schedules that decay to zero. Figure~\ref{fig:curves} shows the learning curves of the four large tasks. We tested this at 17M with 2-epoch schedules on QNLI and SST-2 (Table~\ref{tab:ep2}). QNLI improved at all three learning rates, by 0.3 to 0.6 points. SST-2 was mixed: $+0.1$, $0.0$ and $+0.8$. It is one seed on one model size, so the evidence is weak to moderate. It suggests that schedule length is one real factor, and that it would recover part of the SST-2 and QNLI gaps, not all of it. For QQP the opposite is true: the best epoch of the best run is always the last (epoch 3 of 3) and the score is still rising by 0.1 to 0.4 points in the last epoch, so our cap of three epochs probably costs a little there.
+
+\input{tab/epoch2}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{learning_curves.pdf}
+\caption{Validation score after every epoch for the five sweep runs of the four largest tasks (ModernBERT convention). Darker lines are higher learning rates.}
+\label{fig:curves}
+\end{figure}
+
+\subsection{Summary of causes}
+Putting this together: CoLA at 32M and 68M is a real, unexplained gap worth about 0.7 points of the average. The remaining 0.6 to 1.2 points are spread over many tasks, and are in line with a 32 times smaller search, no search over weight decay and batch size, capped schedules on QNLI and QQP, and unknown recipe details. The scoring convention explains single tasks (QQP) but not the average.
+
+\section{What we learned about reproducing the work}
+\begin{enumerate}
+\item \textbf{A paper's table is a maximum over a large search.} The 160-setting grid in the appendix matters as much as the model. Comparing a best-of-160 number with a best-of-5 number is not a like-for-like test. We report both the best of sweep and a seed mean, because the seed mean is the less biased estimate of what a recipe gives.
+\item \textbf{Read the appendix before you plan the budget.} The search size, the epoch grid and the MNLI start for RTE, MRPC and STS-B are all in Appendix F, not in the main text. Several settings that change scores (pooling, optimizer, length, metric per task) are in neither place, so we had to copy them from ModernBERT and say so.
+\item \textbf{Save every metric and decide the convention later.} Because we stored all metrics of every epoch, the question ``which metric does the paper print?'' cost us a table and no extra compute. It also showed that the convention changes single tasks by up to 3.4 points.
+\item \textbf{Do not trust one seed on small sets.} On RTE one example is 0.36 points, and at 32M the same setting gave scores from 71.1 to 75.1 over four runs. Pick the setting on one seed, then re-run new seeds, instead of choosing the best seed.
+\item \textbf{Check memory and timing before the long runs.} A worst-case memory test and a timing benchmark showed that a 6~GB laptop GPU is enough for every model here, and gave us a time plan that was close (for the 68M encoder, 22 hours planned and 19.7 measured).
+\item \textbf{Make runs resumable.} Every run writes its own result file and is skipped if it exists. When the machine stopped during two 68M runs, we lost only those two, and the restart changed no finished result.
+\item \textbf{One matching result is not proof.} CoLA at 17M matched the paper while CoLA at 32M and 68M did not. Replicating only the smallest model would have been false comfort.
+\end{enumerate}
+
+\section{Limitations}
+\begin{itemize}
+\item The search is 32 times smaller than the paper's, and we fixed weight decay and batch size.
+\item We report the validation sets, and the paper does not say which split it uses. The best epoch and the best learning rate are chosen on the same validation set that we report. The paper does the same (``best score per task''), but both numbers are slightly optimistic, and ours too.
+\item QNLI and QQP are capped at 5 and 3 epochs. MNLI and QQP have only one extra seed, so they have no standard deviation. The epoch test used one seed on one size.
+\item The CoLA gap at 32M and 68M is unexplained, and the paper's metric per task is unknown.
+\item The decoder fine-tuning head is our own design. The decoder part has one seed per size.
+\item The seed standard deviations come from three runs, and they are measured on best-epoch scores.
+\item Two 68M runs (MNLI at $3\times10^{-5}$ and QQP at $8\times10^{-5}$) were stopped mid-run and restarted from scratch. No finished result is affected.
+\end{itemize}
+
+\section{Conclusion}
+On one laptop GPU we reproduced the Ettin encoder GLUE averages to within 1.1 to 1.4 points, kept the order of the three sizes and the size of the step between them, and reproduced the encoder-over-decoder result on MNLI. We did not reach the one-point target. Part of the gap is a task-level problem (CoLA at 32M and 68M, which we could not explain), and the rest looks like the cost of a 32 times smaller search and of capped schedules. If we continued, the first experiments would be CoLA with classification-token pooling, a CoLA epoch grid, and a search over weight decay and batch size on the small tasks.
+
+\bibliographystyle{plainnat}
+\begin{thebibliography}{4}
+\bibitem[Loshchilov and Hutter(2019)]{loshchilov2019adamw}
+Ilya Loshchilov and Frank Hutter.
+\newblock Decoupled weight decay regularization.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2019.
+
+\bibitem[Wang et~al.(2019)]{wang2019glue}
+Alex Wang, Amanpreet Singh, Julian Michael, Felix Hill, Omer Levy, and Samuel~R. Bowman.
+\newblock {GLUE}: A multi-task benchmark and analysis platform for natural language understanding.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2019.
+
+\bibitem[Warner et~al.(2024)]{warner2024modernbert}
+Benjamin Warner, Antoine Chaffin, Benjamin Clavi\'e, Orion Weller, Oskar Hallstr\"om, Said Taghadouini, Alexis Gallagher, Raja Biswas, Faisal Ladhak, Tom Aarsen, Nathan Cooper, Griffin Adams, Jeremy Howard, and Iacopo Poli.
+\newblock Smarter, better, faster, longer: A modern bidirectional encoder for fast, memory efficient, and long context finetuning and inference.
+\newblock \emph{arXiv preprint arXiv:2412.13663}, 2024.
+
+\bibitem[Weller et~al.(2025)]{weller2025ettin}
+Orion Weller, Kathryn Ricci, Marc Marone, Antoine Chaffin, Dawn Lawrie, and Benjamin Van~Durme.
+\newblock Seq vs seq: An open suite of paired encoders and decoders.
+\newblock \emph{arXiv preprint arXiv:2507.11412}, 2025. ICLR 2026.
+\end{thebibliography}
+
+\section{Author contributions}
+Muhammad Hashir Awaiz implemented the fine-tuning logic and built the web dashboard. Muhammad Shaheer designed the learning-rate sweep and experiment plan, and added the live MNLI demo. Both authors worked on the replication report and its interpretation of the results.
+
+\clearpage
+\appendix
+\section{Appendix}
+\subsection{How to rerun everything}
+The repository \texttt{ettin-glue-replication} contains the package \texttt{ettin\_glue}, three notebooks and a runner script. A full rerun is
+\begin{quote}\small
+\texttt{python -m ettin\_glue.check\_env}\\
+\texttt{python -m ettin\_glue.benchmark}\\
+\texttt{bash run\_all.sh}\\
+\texttt{python -m ettin\_glue.report}
+\end{quote}
+The runner trains the three encoders, then the three decoders on MNLI. It skips every run that already has a result file, so a stopped job continues where it stopped. The settings used here are the \texttt{standard} profile of \texttt{ettin\_glue/config.py}.
+
+\subsection{Extra tables}
+\input{tab/bestlr}
+\input{tab/sweep}
+\input{tab/seeds}
+\input{tab/compute}
+
+\clearpage
+\section*{Author contributions}
+Muhammad Hashir Awaiz implemented the fine-tuning logic and built the web dashboard. Muhammad Shaheer designed the learning-rate sweep and experiment plan, and added the live MNLI demo.
+
+\end{document}

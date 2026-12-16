@@ -1,0 +1,43 @@
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Task & Model & $1\times10^{-5}$ & $3\times10^{-5}$ & $5\times10^{-5}$ & $8\times10^{-5}$ & $1\times10^{-4}$ \\
+\midrule
+CoLA & 17m & 41.4 & 42.8 & 43.6 & \textbf{43.8} & 43.7 \\
+ & 32m & 46.3 & \textbf{51.6} & 49.3 & 48.6 & 50.3 \\
+ & 68m & 57.4 & \textbf{60.4} & 58.9 & 56.8 & 57.6 \\
+\addlinespace[2pt]
+SST-2 & 17m & 86.9 & 88.5 & 88.8 & \textbf{89.0} & 88.9 \\
+ & 32m & 89.8 & 90.9 & \textbf{91.1} & 90.3 & 90.6 \\
+ & 68m & 92.9 & 92.7 & \textbf{93.2} & 92.8 & 92.5 \\
+\addlinespace[2pt]
+MRPC & 17m & 83.5 & 85.0 & 84.9 & \textbf{85.2} & 83.9 \\
+ & 32m & 88.9 & 89.7 & \textbf{91.1} & 90.4 & 90.0 \\
+ & 68m & 88.6 & 90.7 & 91.8 & 90.5 & \textbf{92.0} \\
+\addlinespace[2pt]
+STS-B & 17m & 84.9 & 85.5 & 86.2 & 86.9 & \textbf{87.3} \\
+ & 32m & 87.6 & 88.1 & 88.7 & 89.1 & \textbf{89.2} \\
+ & 68m & 88.4 & 89.9 & 90.7 & 91.0 & \textbf{91.1} \\
+\addlinespace[2pt]
+QQP & 17m & 85.3 & 87.5 & 88.0 & \textbf{88.2} & 88.0 \\
+ & 32m & 87.5 & 89.1 & \textbf{89.5} & 89.4 & 89.3 \\
+ & 68m & 89.1 & 90.0 & 90.2 & \textbf{90.3} & 90.2 \\
+\addlinespace[2pt]
+MNLI & 17m & 75.7 & 78.2 & 78.7 & \textbf{78.8} & 78.7 \\
+ & 32m & 80.9 & 82.4 & \textbf{82.6} & 82.4 & 82.3 \\
+ & 68m & 85.0 & 86.0 & \textbf{86.1} & 85.4 & 85.0 \\
+\addlinespace[2pt]
+QNLI & 17m & 85.0 & 85.4 & 86.0 & 86.1 & \textbf{86.1} \\
+ & 32m & 89.3 & 89.6 & 89.5 & \textbf{89.8} & 89.8 \\
+ & 68m & 91.5 & 92.1 & \textbf{92.3} & 92.1 & 91.5 \\
+\addlinespace[2pt]
+RTE & 17m & 58.1 & 64.6 & \textbf{66.8} & 65.3 & 64.6 \\
+ & 32m & 63.5 & 69.7 & \textbf{71.1} & 70.4 & 70.8 \\
+ & 68m & 77.3 & 83.4 & \textbf{83.8} & 83.0 & 81.6 \\
+\bottomrule
+\end{tabular}
+\caption{Score of every sweep run (seed 42, best epoch, ModernBERT convention) at each learning rate. The best run is in bold.}
+\label{tab:sweep}
+\end{table}

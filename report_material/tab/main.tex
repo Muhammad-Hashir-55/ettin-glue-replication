@@ -1,0 +1,33 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}llrrrrrrrrr@{}}
+\toprule
+Model & Row & CoLA & SST-2 & MRPC & STS-B & QQP & MNLI & QNLI & RTE & Avg \\
+\midrule
+Ettin-Enc-17m & Paper & 43.9 & 91.2 & 86.0 & 87.2 & 89.8 & 79.5 & 87.3 & 69.0 & 79.2 \\
+ & Ours, best of sweep & 43.8 & 89.0 & 85.2 & 87.3 & 88.2 & 78.8 & 86.1 & 66.8 & 78.1 \\
+ & \quad difference & $-$0.1 & $-$2.2 & $-$0.8 & $+$0.1 & $-$1.6 & $-$0.7 & $-$1.2 & $-$2.2 & $-$1.1 \\
+ & Ours, seed mean & 42.8 & 89.9 & 84.7 & 86.9 & 88.1 & 78.9 & 86.2 & 67.1 & 78.1 \\
+ & \quad difference & $-$1.1 & $-$1.3 & $-$1.3 & $-$0.3 & $-$1.7 & $-$0.6 & $-$1.1 & $-$1.9 & $-$1.1 \\
+ & \quad std over seeds & 0.2 & 0.1 & 0.5 & 0.2 & n/a$^{\dagger}$ & n/a$^{\dagger}$ & 0.4 & 0.6 & \\
+\midrule
+Ettin-Enc-32m & Paper & 57.4 & 92.0 & 89.7 & 89.5 & 91.0 & 83.4 & 90.7 & 74.7 & 83.5 \\
+ & Ours, best of sweep & 51.6 & 91.1 & 91.1 & 89.2 & 89.5 & 82.6 & 89.8 & 71.1 & 82.0 \\
+ & \quad difference & $-$5.8 & $-$0.9 & $+$1.4 & $-$0.3 & $-$1.5 & $-$0.8 & $-$0.9 & $-$3.6 & $-$1.5 \\
+ & Ours, seed mean & 51.1 & 90.7 & 90.6 & 89.5 & 89.3 & 83.0 & 89.7 & 73.9 & 82.2 \\
+ & \quad difference & $-$6.3 & $-$1.3 & $+$0.9 & 0.0 & $-$1.7 & $-$0.4 & $-$1.0 & $-$0.8 & $-$1.3 \\
+ & \quad std over seeds & 1.2 & 0.4 & 1.1 & 0.0 & n/a$^{\dagger}$ & n/a$^{\dagger}$ & 0.3 & 1.8 & \\
+\midrule
+Ettin-Enc-68m & Paper & 64.8 & 94.4 & 92.2 & 91.1 & 91.9 & 87.0 & 92.9 & 83.8 & 87.2 \\
+ & Ours, best of sweep & 60.4 & 93.2 & 92.0 & 91.1 & 90.3 & 86.1 & 92.3 & 83.8 & 86.1 \\
+ & \quad difference & $-$4.4 & $-$1.2 & $-$0.2 & 0.0 & $-$1.6 & $-$0.9 & $-$0.6 & 0.0 & $-$1.1 \\
+ & Ours, seed mean & 59.6 & 92.8 & 91.2 & 91.0 & 90.3 & 86.0 & 92.2 & 83.6 & 85.8 \\
+ & \quad difference & $-$5.2 & $-$1.6 & $-$1.0 & $-$0.1 & $-$1.6 & $-$1.0 & $-$0.7 & $-$0.2 & $-$1.4 \\
+ & \quad std over seeds & 1.3 & 0.2 & 0.5 & 0.1 & n/a$^{\dagger}$ & n/a$^{\dagger}$ & 0.1 & 1.5 & \\
+\bottomrule
+\end{tabular}
+\caption{GLUE validation scores of the Ettin encoders, paper versus our replication. Scores are the ModernBERT convention (every metric of a task averaged). ``Best of sweep'' is the best of our five learning-rate runs per task. ``Seed mean'' reruns the chosen setting with three new seeds (one for MNLI and QQP$^{\dagger}$, so no standard deviation). Differences are ours minus the paper. The paper's Avg is its printed average; the mean of its eight task scores is within 0.1 of it.}
+\label{tab:main}
+\end{table}

@@ -1,0 +1,27 @@
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Task & Metric & 17m & 32m & 68m \\
+\midrule
+MNLI & matched accuracy & 78.6 & 82.9 & 85.9 \\
+ & mismatched accuracy & 79.1 & 83.0 & 86.2 \\
+ & \textit{paper, one number} & \textit{79.5} & \textit{83.4} & \textit{87.0} \\
+\addlinespace
+QQP & accuracy & 89.8 & 90.8 & 91.7 \\
+ & F1 & 86.4 & 87.7 & 88.9 \\
+ & \textit{paper, one number} & \textit{89.8} & \textit{91.0} & \textit{91.9} \\
+\addlinespace
+MRPC & accuracy & 82.1 & 89.1 & 89.8 \\
+ & F1 & 87.3 & 92.1 & 92.6 \\
+ & \textit{paper, one number} & \textit{86.0} & \textit{89.7} & \textit{92.2} \\
+\addlinespace
+STS-B & Pearson & 87.0 & 89.7 & 91.1 \\
+ & Spearman & 86.9 & 89.5 & 91.0 \\
+ & \textit{paper, one number} & \textit{87.2} & \textit{89.5} & \textit{91.1} \\
+\bottomrule
+\end{tabular}
+\caption{Every metric of the four tasks that report more than one (our seed means). The italic row is the paper's single number for that task.}
+\label{tab:metrics}
+\end{table}

@@ -1,0 +1,20 @@
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Task & Epochs run (paper max) & 17m & 32m & 68m \\
+\midrule
+CoLA & 12 (12) & $8\times10^{-5}$ / 5 & $3\times10^{-5}$ / 9 & $3\times10^{-5}$ / 12 \\
+SST-2 & 4 (4) & $8\times10^{-5}$ / 4 & $5\times10^{-5}$ / 3 & $5\times10^{-5}$ / 4 \\
+MRPC & 12 (12) & $8\times10^{-5}$ / 3 & $5\times10^{-5}$ / 9 & $1\times10^{-4}$ / 4 \\
+STS-B & 12 (12) & $1\times10^{-4}$ / 11 & $1\times10^{-4}$ / 9 & $1\times10^{-4}$ / 9 \\
+QQP & 3 (12) & $8\times10^{-5}$ / 3 & $5\times10^{-5}$ / 3 & $8\times10^{-5}$ / 3 \\
+MNLI & 4 (4) & $8\times10^{-5}$ / 3 & $5\times10^{-5}$ / 2 & $5\times10^{-5}$ / 2 \\
+QNLI & 5 (12) & $1\times10^{-4}$ / 2 & $8\times10^{-5}$ / 3 & $5\times10^{-5}$ / 5 \\
+RTE & 4 (4) & $5\times10^{-5}$ / 3 & $5\times10^{-5}$ / 4 & $5\times10^{-5}$ / 3 \\
+\bottomrule
+\end{tabular}
+\caption{Learning rate and best epoch of the best sweep run, written as ``learning rate / epoch''. The second column is the schedule length we used, with the largest value in the paper's grid in brackets.}
+\label{tab:bestlr}
+\end{table}

@@ -1,0 +1,20 @@
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Model & Runs & Train hours & Seconds per step \\
+\midrule
+Ettin-Enc-17m & 60 & 3.6 & 0.017 \\
+Ettin-Enc-32m & 60 & 7.7 & 0.037 \\
+Ettin-Enc-68m & 60 & 19.7 & 0.100 \\
+Ettin-Dec-17m & 6 & 1.6 & 0.021 \\
+Ettin-Dec-32m & 6 & 3.8 & 0.045 \\
+Ettin-Dec-68m & 6 & 10.2 & 0.120 \\
+\midrule
+Total & 198 & 46.7 & \\
+\bottomrule
+\end{tabular}
+\caption{Compute on one RTX 4050 Laptop GPU. Train hours add up the training time of all runs. The last column is the measured time of one training step with batch size 32 and 256 tokens.}
+\label{tab:compute}
+\end{table}

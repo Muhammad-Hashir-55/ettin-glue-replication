@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Task & Schedule & $5\times10^{-5}$ & $8\times10^{-5}$ & $1\times10^{-4}$ \\
+\midrule
+QNLI & 5 epochs & 86.02 & 86.05 & 86.09 \\
+ & 2 epochs & 86.64 & 86.31 & 86.47 \\
+ & \quad difference & $+$0.62 & $+$0.26 & $+$0.38 \\
+\addlinespace
+SST-2 & 4 epochs & 88.76 & 88.99 & 88.88 \\
+ & 2 epochs & 88.88 & 88.99 & 89.68 \\
+ & \quad difference & $+$0.11 & 0.00 & $+$0.80 \\
+\bottomrule
+\end{tabular}
+\caption{Test of a shorter schedule on Ettin-Enc-17m (seed 42, accuracy). Same learning rate, but the schedule (warm-up and decay) is stretched over 2 epochs instead of the longer one.}
+\label{tab:ep2}
+\end{table}

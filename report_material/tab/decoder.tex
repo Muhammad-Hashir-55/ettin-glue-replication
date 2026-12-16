@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Ours} & \multicolumn{3}{c}{Paper} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Size & Encoder & Decoder & Gap & Encoder & Decoder & Gap \\
+\midrule
+17m & 78.6 & 77.0 & 1.6 & 79.5 & 77.6 & 1.9 \\
+32m & 82.9 & 79.4 & 3.6 & 83.4 & 80.4 & 3.0 \\
+68m & 85.9 & 82.8 & 3.1 & 87.0 & 83.9 & 3.1 \\
+\bottomrule
+\end{tabular}
+\caption{MNLI matched accuracy of each encoder and its paired decoder. Gap is encoder minus decoder. Our numbers come from one fresh seed at the best learning rate of the sweep.}
+\label{tab:dec}
+\end{table}
